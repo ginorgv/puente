@@ -1,0 +1,274 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Side {
+  LOCAL
+  FOREIGNER
+}
+
+enum PlanStatus {
+  OPEN
+  MATCHED
+  CANCELLED
+}
+
+enum ApplicationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum LedgerType {
+  GRANT
+  PURCHASE
+  GIFT_SENT
+  GIFT_RECEIVED
+  CHAT_PAYMENT
+  CHAT_EARNING
+  PAYOUT
+  ADJUSTMENT
+}
+
+enum PayoutStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PAID
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  role          Role     @default(USER)
+  side          Side     @default(FOREIGNER)
+  country       String?
+  city          String?
+  emailVerified Boolean  @default(false)
+  isVerified    Boolean  @default(false)
+  isBanned      Boolean  @default(false)
+  otpHash       String?
+  otpExpiresAt  DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  profile        Profile?
+  plans          Plan[]         @relation("host")
+  applications   Application[]
+  wallet         Wallet?
+  orders         Order[]
+  verification   Verification?
+  reportsMade    Report[]       @relation("reporter")
+  reportsAgainst Report[]       @relation("target")
+  messages       Message[]
+  payouts        Payout[]
+  matchesAsHost  Match[]        @relation("matchHost")
+  matchesAsGuest Match[]        @relation("matchGuest")
+}
+
+model Profile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName String
+  age         Int
+  gender      String?
+  bio         String?
+  photoUrl    String?
+  languages   String[] @default([])
+  intentions  String[] @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Plan {
+  id           String       @id @default(cuid())
+  hostId       String
+  host         User         @relation("host", fields: [hostId], references: [id], onDelete: Cascade)
+  title        String
+  category     String
+  description  String
+  startsAt     DateTime
+  zone         String
+  exactAddress String?
+  status       PlanStatus   @default(OPEN)
+  createdAt    DateTime     @default(now())
+  applications Application[]
+  match        Match?
+
+  @@index([status, startsAt])
+}
+
+model Application {
+  id          String            @id @default(cuid())
+  planId      String
+  plan        Plan              @relation(fields: [planId], references: [id], onDelete: Cascade)
+  applicantId String
+  applicant   User              @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+  message     String
+  status      ApplicationStatus @default(PENDING)
+  createdAt   DateTime          @default(now())
+
+  @@unique([planId, applicantId])
+}
+
+model Match {
+  id           String        @id @default(cuid())
+  planId       String        @unique
+  plan         Plan          @relation(fields: [planId], references: [id], onDelete: Cascade)
+  hostId       String
+  host         User          @relation("matchHost", fields: [hostId], references: [id], onDelete: Cascade)
+  guestId      String
+  guest        User          @relation("matchGuest", fields: [guestId], references: [id], onDelete: Cascade)
+  createdAt    DateTime      @default(now())
+  conversation Conversation?
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  matchId   String    @unique
+  match     Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  messages  Message[]
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body           String
+  translatedBody String?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model Wallet {
+  id          String        @id @default(cuid())
+  userId      String        @unique
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coinBalance Int           @default(0)
+  createdAt   DateTime      @default(now())
+  entries     LedgerEntry[]
+}
+
+model LedgerEntry {
+  id           String     @id @default(cuid())
+  walletId     String
+  wallet       Wallet     @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  delta        Int
+  balanceAfter Int
+  type         LedgerType
+  note         String?
+  refId        String?
+  createdAt    DateTime   @default(now())
+
+  @@index([walletId, createdAt])
+}
+
+model Product {
+  id         String  @id @default(cuid())
+  code       String  @unique
+  name       String
+  coins      Int
+  priceCents Int
+  currency   String  @default("USD")
+  active     Boolean @default(true)
+  orders     Order[]
+}
+
+model Order {
+  id            String         @id @default(cuid())
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId     String
+  product       Product        @relation(fields: [productId], references: [id])
+  provider      String
+  providerRef   String?
+  status        OrderStatus    @default(PENDING)
+  amountCents   Int
+  currency      String         @default("USD")
+  createdAt     DateTime       @default(now())
+  paidAt        DateTime?
+  paymentEvents PaymentEvent[]
+
+  @@index([userId, createdAt])
+}
+
+model PaymentEvent {
+  id          String   @id @default(cuid())
+  provider    String
+  eventId     String
+  orderId     String?
+  order       Order?   @relation(fields: [orderId], references: [id])
+  payload     Json
+  processedAt DateTime @default(now())
+
+  @@unique([provider, eventId])
+}
+
+model Payout {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coins     Int
+  status    PayoutStatus @default(REQUESTED)
+  note      String?
+  createdAt DateTime     @default(now())
+}
+
+model Verification {
+  id        String             @id @default(cuid())
+  userId    String             @unique
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    VerificationStatus @default(PENDING)
+  note      String?
+  selfieUrl String?
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+}
+
+model Report {
+  id         String       @id @default(cuid())
+  reporterId String
+  reporter   User         @relation("reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetId   String
+  target     User         @relation("target", fields: [targetId], references: [id], onDelete: Cascade)
+  reason     String
+  details    String?
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now())
+}

@@ -1,0 +1,14 @@
+{
+  "name": "puente",
+  "private": true,
+  "description": "Puente — app de primeras citas Cuba–extranjeros. Monorepo de dos apps independientes (api y web).",
+  "scripts": {
+    "dev:db": "node .tools/pg-server.mjs",
+    "dev:api": "npm --prefix apps/api run dev",
+    "dev:web": "npm --prefix apps/web run dev",
+    "build:api": "npm --prefix apps/api run build",
+    "build:web": "npm --prefix apps/web run build",
+    "install:all": "npm --prefix apps/api install && npm --prefix apps/web install",
+    "icons": "node scripts/gen-icons.mjs"
+  }
+}

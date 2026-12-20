@@ -1,0 +1,8 @@
+{
+  "name": "puente-local-tools",
+  "private": true,
+  "description": "Herramientas solo para desarrollo local (Postgres embebido). No forma parte del despliegue.",
+  "dependencies": {
+    "embedded-postgres": "19.0.0-beta.20"
+  }
+}
