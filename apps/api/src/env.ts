@@ -21,6 +21,7 @@ export const env = {
   jwtSecret: req('JWT_SECRET', 'dev-secret-change-me-please-32chars-min'),
   webOrigin: process.env.WEB_ORIGIN || '*',
   authDevCode: process.env.AUTH_DEV_CODE || '',
+  adminEmail: process.env.ADMIN_EMAIL || '',
   mailFrom: process.env.MAIL_FROM || 'Puente <hola@puente.local>',
   resendApiKey: process.env.RESEND_API_KEY || '',
   deeplApiKey: process.env.DEEPL_API_KEY || '',

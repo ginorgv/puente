@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { api, errMsg } from '@/lib/api';
-import type { LedgerEntry, Order, Payout } from '@/lib/types';
+import type { LedgerEntry, Order, Payout, User } from '@/lib/types';
 
 interface Product {
   id: string;
@@ -32,11 +32,13 @@ export default function BilleteraPage() {
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
   const [payoutCoins, setPayoutCoins] = useState('100');
+  const [me, setMe] = useState<User | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const res = await api<WalletResponse>('/wallet');
+      const [res, meRes] = await Promise.all([api<WalletResponse>('/wallet'), api<{ user: User }>('/me')]);
       setData(res);
+      setMe(meRes.user);
       setError('');
     } catch (err) {
       setError(errMsg(err, 'No se pudo cargar la billetera'));
@@ -87,6 +89,21 @@ export default function BilleteraPage() {
       await load();
     } catch (err) {
       setError(errMsg(err, 'No se pudo solicitar el retiro'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function requestVerification() {
+    setBusy(true);
+    setError('');
+    setInfo('');
+    try {
+      await api('/me/verification', { method: 'POST', body: JSON.stringify({}) });
+      setInfo('Solicitud de verificación enviada. Un administrador la revisará desde /admin.');
+      await load();
+    } catch (err) {
+      setError(errMsg(err, 'No se pudo solicitar la verificación'));
     } finally {
       setBusy(false);
     }
@@ -163,6 +180,32 @@ export default function BilleteraPage() {
               </div>
             ))}
           </div>
+        </div>
+      </div>
+
+      <div className="card" style={{ marginTop: 16 }}>
+        <div className="row between fwrap">
+          <div style={{ flex: 1, minWidth: 240 }}>
+            <h2 className="h3">Verificación de identidad</h2>
+            <p className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>
+              {me?.isVerified
+                ? 'Tu identidad está verificada. Ya puedes aplicar a planes como +1.'
+                : me?.verification?.status === 'PENDING'
+                  ? 'Tu solicitud está pendiente de revisión por un administrador.'
+                  : me?.verification?.status === 'REJECTED'
+                    ? 'Tu verificación fue rechazada. Puedes volver a solicitar.'
+                    : 'Solicita la verificación para poder aplicar a planes como +1. Solo los perfiles verificados pueden postularse.'}
+            </p>
+          </div>
+          {me?.isVerified ? (
+            <span className="pill ok">Verificado</span>
+          ) : me?.verification?.status === 'PENDING' ? (
+            <span className="pill warn">Pendiente</span>
+          ) : (
+            <button className="btn" type="button" disabled={busy} onClick={requestVerification}>
+              {me?.verification?.status === 'REJECTED' ? 'Volver a solicitar' : 'Solicitar verificación'}
+            </button>
+          )}
         </div>
       </div>
 

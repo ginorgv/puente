@@ -15,6 +15,7 @@ import { walletRoutes } from './routes/wallet';
 import { giftRoutes } from './routes/gifts';
 import { adminRoutes } from './routes/admin';
 import { webhookRoutes } from './routes/webhooks';
+import { bootstrap } from './bootstrap';
 
 function parseOrigins(value: string): true | string[] {
   if (value === '*') return true;
@@ -107,6 +108,9 @@ async function main() {
   await giftRoutes(app, io);
   await adminRoutes(app);
   await webhookRoutes(app);
+
+  // Productos + admin opcional (idempotente)
+  await bootstrap().catch((err) => app.log.error(err, 'bootstrap falló'));
 
   await app.listen({ port: env.port, host: '0.0.0.0' });
   app.log.info(`Puente API lista en :${env.port} (pagos: ${env.paymentProvider})`);

@@ -18,6 +18,7 @@ puente/
 
 - **Auth sin contraseñas** por código de 6 dígitos (email). En desarrollo se imprime el código en los logs y además se acepta `AUTH_DEV_CODE` (`000000`). En producción el bypass se desactiva.
 - **Perfiles** (nombre, edad 18+, país/ciudad, lado Cuba/exterior).
+- **Autoarranque (bootstrap)**: al iniciar, la API garantiza los productos de monedas y, si defines `ADMIN_EMAIL`, crea/asegura ese usuario como ADMIN. No necesitas ejecutar el seed para tener productos ni admin.
 - **Verificación de identidad**: el usuario solicita verificación y el admin aprueba/rechaza. Solo perfiles verificados pueden **aplicar** a un plan.
 - **Planes con +1**: listar, crear, detalle, aplicar, elegir +1, cancelar. La **dirección exacta** solo se revela al anfitrión o al +1 elegido.
 - **Match = cita**: al elegir una postulación se crea Match + Conversación y se abre el chat.
@@ -133,17 +134,19 @@ git push -u origin main
   - `APP_URL` = URL del servicio web
   - `NODE_ENV` = `production`
   - `AUTH_DEV_CODE` = **vacío** (en producción el bypass está desactivado de todos modos)
+  - `ADMIN_EMAIL` = **tu email** (será ADMIN automáticamente al arrancar; úsalo para entrar a `/admin`)
   - `PAYMENT_PROVIDER` = `manual`
   - `MAIL_FROM`, `RESEND_API_KEY` (opcional; sin Resend el código se imprime en logs)
   - `DEEPL_API_KEY` (opcional)
 - **Settings → Networking:** genera el dominio público (o usa dominio propio). Anota la URL `https://api-....up.railway.app`.
 - Healthcheck: `railway.json` ya apunta a `/health`.
-- Deploy. El contenedor ejecuta `prisma db push` y arranca la API.
+- Deploy. El contenedor ejecuta `prisma db push`, crea los productos y el admin (si `ADMIN_EMAIL` está definido) y arranca la API.
 
-**Cargar los datos demo (una vez):** en el servicio `api`, pestaña **Shell** (o un one-off command):
+**Datos demo (opcional):** los productos y el admin ya se crean solos. Si además quieres los usuarios demo (`mariela@puente.local`, `luis@puente.local`) y el plan de ejemplo, ejecuta una vez en el servicio `api` (Shell de Railway o `railway ssh`):
 ```bash
 npm run seed
 ```
+Sin seed también puedes usar la app: entra con tu email (el código OTP aparece en los **logs** de la API si no configuraste Resend) y solicita verificación desde **Billetera**.
 
 ### 3.4 Servicio `web`
 - **New → GitHub Repo** → **Root Directory:** `apps/web` (usa su `Dockerfile` + `railway.json`).
@@ -198,6 +201,7 @@ routes/wallet.ts  →  payments.createCheckout(...)
 | `PORT` | No | 8080 por defecto |
 | `NODE_ENV` | No | `production` en Railway |
 | `AUTH_DEV_CODE` | No | Bypass solo en desarrollo; vacío en producción |
+| `ADMIN_EMAIL` | No | Email que será ADMIN automáticamente al arrancar la API |
 | `REDIS_URL` | No | Redis para presencia/rate limit entre réplicas |
 | `MAIL_FROM`, `RESEND_API_KEY` | No | Email real; sin Resend el código va a logs |
 | `DEEPL_API_KEY` | No | Traducción; sin key no se traduce |
