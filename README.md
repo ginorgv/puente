@@ -153,12 +153,14 @@ Sin seed también puedes usar la app: entra con tu email (el código OTP aparece
 - **Variables** (se incrustan en el build, así que deben existir antes del primer deploy; si las cambias, haz **Redeploy**):
   - `NEXT_PUBLIC_API_URL` = `https://api-....up.railway.app`
   - `NEXT_PUBLIC_SOCKET_URL` = la misma URL de la API
+- **Importante (build en Dockerfile):** Railway no pasa las variables del servicio al build de un Dockerfile salvo que el Dockerfile las declare con `ARG`. `apps/web/Dockerfile` ya declara `ARG NEXT_PUBLIC_API_URL` y `ARG NEXT_PUBLIC_SOCKET_URL` en la etapa de build. Si no existieran, el bundle se compilaría con el valor por defecto `http://localhost:8080` y verías `Failed to fetch` / `ERR_CONNECTION_REFUSED`.
+- Si cambias el dominio de la web o del API, actualiza estas variables (y `WEB_ORIGIN`/`APP_URL` en `api`) y haz **Redeploy** en ambos.
 - **Settings → Networking:** genera el dominio público.
 - Deploy. Healthcheck `/`.
 
 ### 3.5 Cerrar el círculo
 1. Actualiza en `api` la variable `WEB_ORIGIN` con el dominio final de `web` y redespliega (CORS).
-2. Entra a la web, inicia sesión con `admin@puente.local` + `000000` (o pide código y léelo en logs) y revisa `/admin`.
+2. Entra a la web con el email que pusiste en `ADMIN_EMAIL`, pide el código (aparece en los logs de `api` como `[mail:dev]` si no configuraste Resend) y revisa `/admin`. (Si ejecutaste `npm run seed`, también puedes usar `admin@puente.local` + `000000` en desarrollo, pero en producción el bypass OTP está desactivado.)
 3. Instala la PWA: en Android/Chrome aparece el botón **Instalar app**; en iOS: **Compartir → Añadir a pantalla de inicio** (iOS 16.4+ para push).
 
 ### 3.6 Notas de operación
