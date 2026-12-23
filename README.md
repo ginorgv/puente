@@ -16,7 +16,7 @@ puente/
 
 ## 1. Qué ya funciona en este scaffold
 
-- **Auth sin contraseñas** por código de 6 dígitos (email). En desarrollo se imprime el código en los logs y además se acepta `AUTH_DEV_CODE` (`000000`). En producción el bypass se desactiva.
+- **Auth**: registro (`/registro`) y login (`/login`) **separados**, con **email + contraseña** (hash scrypt, sesión JWT de 30 días). Se mantiene **“Entrar con código por email”** como alternativa/cuentas antiguas (OTP de 6 dígitos; en desarrollo se imprime en logs y se acepta `AUTH_DEV_CODE=000000`, en producción el bypass se desactiva). El rol ADMIN se asigna al arrancar con `ADMIN_EMAIL` (+ `ADMIN_PASSWORD` opcional) y el panel `/admin` aparece en el menú y como redirección tras el login de un admin.
 - **Perfiles** (nombre, edad 18+, país/ciudad, lado Cuba/exterior).
 - **Autoarranque (bootstrap)**: al iniciar, la API garantiza los productos de monedas y, si defines `ADMIN_EMAIL`, crea/asegura ese usuario como ADMIN. No necesitas ejecutar el seed para tener productos ni admin.
 - **Verificación de identidad**: el usuario solicita verificación y el admin aprueba/rechaza. Solo perfiles verificados pueden **aplicar** a un plan.
@@ -90,7 +90,7 @@ npm run dev            # Web en http://localhost:3000
 
 `.tools/pgdata/` y `.tools/node_modules/` están ignorados por git; no forman parte del despliegue. Para detener la base, `Ctrl+C` en la terminal de `dev:db`.
 
-**Usuarios demo** (login con email + código `000000` en desarrollo):
+**Usuarios demo** (contraseña para todos: `puente1234`; también puedes entrar con código `000000` en desarrollo):
 
 | Email | Rol | Notas |
 |---|---|---|
@@ -98,7 +98,7 @@ npm run dev            # Web en http://localhost:3000
 | `mariela@puente.local` | LOCAL (Cuba) | Verificada, publica el plan demo |
 | `luis@puente.local` | FOREIGNER | Verificado, 550 monedas |
 
-También puedes entrar con cualquier email nuevo; si indicas nombre y edad (18+), se crea tu perfil en el mismo paso. Para poder **aplicar** a un plan, el usuario debe estar verificado: entra como admin, aprueba su verificación en `/admin` o usa uno de los demo ya verificados.
+Los usuarios nuevos se crean en **`/registro`** (nombre, email, contraseña, edad 18+, país/ciudad). Para poder **aplicar** a un plan, el usuario debe estar verificado: solicita la verificación en **Billetera** y un admin la aprueba en `/admin` (o usa uno de los demo ya verificados).
 
 **Probar el flujo completo:** entra como `luis`, ve a `/planes`, abre el plan de Mariela, postúlate; luego entra como `mariela`, abre el plan, elige a Luis como +1 y se abre el chat. En el chat prueba la traducción (si configuras DeepL) y envía un regalo (necesitas saldo: usa el panel admin para acreditarte monedas).
 
@@ -135,6 +135,7 @@ git push -u origin main
   - `NODE_ENV` = `production`
   - `AUTH_DEV_CODE` = **vacío** (en producción el bypass está desactivado de todos modos)
   - `ADMIN_EMAIL` = **tu email** (será ADMIN automáticamente al arrancar; úsalo para entrar a `/admin`)
+  - `ADMIN_PASSWORD` = contraseña inicial para ese admin (se aplica solo si aún no tiene contraseña; puedes cambiarla luego desde la app)
   - `PAYMENT_PROVIDER` = `manual`
   - `MAIL_FROM`, `RESEND_API_KEY` (opcional; sin Resend el código se imprime en logs)
   - `DEEPL_API_KEY` (opcional)
@@ -146,7 +147,7 @@ git push -u origin main
 ```bash
 npm run seed
 ```
-Sin seed también puedes usar la app: entra con tu email (el código OTP aparece en los **logs** de la API si no configuraste Resend) y solicita verificación desde **Billetera**.
+Sin seed también puedes usar la app: entra en `/login` con el email de `ADMIN_EMAIL` y la contraseña de `ADMIN_PASSWORD` (o con “Código por email”, cuyo OTP aparece en los **logs** de la API si no configuraste Resend) y solicita verificación desde **Billetera**.
 
 ### 3.4 Servicio `web`
 - **New → GitHub Repo** → **Root Directory:** `apps/web` (usa su `Dockerfile` + `railway.json`).
@@ -160,7 +161,7 @@ Sin seed también puedes usar la app: entra con tu email (el código OTP aparece
 
 ### 3.5 Cerrar el círculo
 1. Actualiza en `api` la variable `WEB_ORIGIN` con el dominio final de `web` y redespliega (CORS).
-2. Entra a la web con el email que pusiste en `ADMIN_EMAIL`, pide el código (aparece en los logs de `api` como `[mail:dev]` si no configuraste Resend) y revisa `/admin`. (Si ejecutaste `npm run seed`, también puedes usar `admin@puente.local` + `000000` en desarrollo, pero en producción el bypass OTP está desactivado.)
+2. Entra a la web en `/login` con el email de `ADMIN_EMAIL` y la contraseña de `ADMIN_PASSWORD` (o usa “Código por email”, que aparece en los logs de `api` como `[mail:dev]` si no configuraste Resend). Al ser ADMIN, el login te lleva a `/admin` y el menú muestra **Panel admin**. (Si ejecutaste `npm run seed`, los demo usan la contraseña `puente1234`.)
 3. Instala la PWA: en Android/Chrome aparece el botón **Instalar app**; en iOS: **Compartir → Añadir a pantalla de inicio** (iOS 16.4+ para push).
 
 ### 3.6 Notas de operación
@@ -204,6 +205,7 @@ routes/wallet.ts  →  payments.createCheckout(...)
 | `NODE_ENV` | No | `production` en Railway |
 | `AUTH_DEV_CODE` | No | Bypass solo en desarrollo; vacío en producción |
 | `ADMIN_EMAIL` | No | Email que será ADMIN automáticamente al arrancar la API |
+| `ADMIN_PASSWORD` | No | Contraseña inicial del admin (solo si aún no tiene contraseña) |
 | `REDIS_URL` | No | Redis para presencia/rate limit entre réplicas |
 | `MAIL_FROM`, `RESEND_API_KEY` | No | Email real; sin Resend el código va a logs |
 | `DEEPL_API_KEY` | No | Traducción; sin key no se traduce |

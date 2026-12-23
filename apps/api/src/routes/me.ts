@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../db';
 import { requireUser, sanitizeUser } from '../auth';
+import { hashPassword, verifyPassword } from '../password';
 
 export async function meRoutes(app: FastifyInstance): Promise<void> {
   app.get('/me', { preHandler: requireUser }, async (request) => {
@@ -9,7 +10,27 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
       where: { id: request.user.sub },
       include: { profile: true, wallet: true, verification: true },
     });
-    return { user: sanitizeUser(user) };
+    const safe = sanitizeUser(user);
+    return { user: { ...safe, hasPassword: !!user.passwordHash } };
+  });
+
+  app.post('/me/password', { preHandler: requireUser }, async (request, reply) => {
+    const parsed = z
+      .object({ currentPassword: z.string().max(200).optional(), newPassword: z.string().min(8).max(200) })
+      .safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'La nueva contraseña debe tener al menos 8 caracteres' });
+
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: request.user.sub } });
+    if (user.passwordHash) {
+      if (!parsed.data.currentPassword || !verifyPassword(parsed.data.currentPassword, user.passwordHash)) {
+        return reply.code(400).send({ error: 'La contraseña actual no es correcta' });
+      }
+    }
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: hashPassword(parsed.data.newPassword) },
+    });
+    return { ok: true };
   });
 
   app.put('/me/profile', { preHandler: requireUser }, async (request, reply) => {

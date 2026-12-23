@@ -48,13 +48,20 @@ export function Header() {
           <>
             <Link href="/billetera">Billetera</Link>
             <Link href="/chat">Chat</Link>
-            {user.role === 'ADMIN' && <Link href="/admin">Admin</Link>}
+            {user.role === 'ADMIN' && (
+              <Link href="/admin" className="pill terra" style={{ textTransform: 'none', letterSpacing: 0 }}>
+                Panel admin
+              </Link>
+            )}
             <button className="linklike" onClick={logout} type="button">
               Salir
             </button>
           </>
         ) : (
-          <Link href="/login">Entrar</Link>
+          <>
+            <Link href="/login">Entrar</Link>
+            <Link href="/registro">Crear cuenta</Link>
+          </>
         )}
         {installEvent && (
           <button className="install-btn" onClick={install} type="button">

@@ -245,7 +245,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       take: 60,
       include: { profile: true, wallet: true, verification: true },
     });
-    return { users: users.map((u) => ({ ...u, otpHash: undefined, otpExpiresAt: undefined })) };
+    return { users: users.map((u) => ({ ...u, otpHash: undefined, otpExpiresAt: undefined, passwordHash: undefined })) };
   });
 
   app.post('/admin/users/:id/ban', { preHandler: requireAdmin }, async (request, reply) => {

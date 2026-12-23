@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { hashPassword } from '../src/password';
 
 // Carga .env en desarrollo (Prisma Client no lo hace por sí solo)
 try {
@@ -10,6 +11,7 @@ try {
 }
 
 const prisma = new PrismaClient();
+const DEMO_PASSWORD = 'puente1234';
 
 const PRODUCTS = [
   { code: 'coins_100', name: '100 monedas', coins: 100, priceCents: 99 },
@@ -39,6 +41,7 @@ async function upsertUser(input: {
       city: input.city,
       emailVerified: true,
       isVerified: input.verified ?? true,
+      passwordHash: hashPassword(DEMO_PASSWORD),
     },
     create: {
       email: input.email,
@@ -49,6 +52,7 @@ async function upsertUser(input: {
       city: input.city,
       emailVerified: true,
       isVerified: input.verified ?? true,
+      passwordHash: hashPassword(DEMO_PASSWORD),
     },
   });
   await prisma.profile.upsert({
@@ -101,6 +105,7 @@ async function main() {
   console.log('  admin   ->', admin.email, '(rol ADMIN)');
   console.log('  mariela ->', mariela.email, '(LOCAL, verificada)');
   console.log('  luis    ->', luis.email, '(FOREIGNER, verificada, 550 monedas)');
+  console.log('Contraseña demo para todos:', DEMO_PASSWORD);
   console.log('Código de acceso en desarrollo:', process.env.AUTH_DEV_CODE || '(revisa los logs del correo)');
 }
 

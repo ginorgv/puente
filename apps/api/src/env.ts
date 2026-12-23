@@ -22,6 +22,7 @@ export const env = {
   webOrigin: process.env.WEB_ORIGIN || '*',
   authDevCode: process.env.AUTH_DEV_CODE || '',
   adminEmail: process.env.ADMIN_EMAIL || '',
+  adminPassword: process.env.ADMIN_PASSWORD || '',
   mailFrom: process.env.MAIL_FROM || 'Puente <hola@puente.local>',
   resendApiKey: process.env.RESEND_API_KEY || '',
   deeplApiKey: process.env.DEEPL_API_KEY || '',

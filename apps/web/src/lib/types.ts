@@ -27,6 +27,7 @@ export interface User {
   city?: string | null;
   isVerified: boolean;
   isBanned?: boolean;
+  hasPassword?: boolean;
   profile?: Profile | null;
   wallet?: { coinBalance: number } | null;
   verification?: Verification | null;

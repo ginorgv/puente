@@ -78,6 +78,7 @@ model User {
   emailVerified Boolean  @default(false)
   isVerified    Boolean  @default(false)
   isBanned      Boolean  @default(false)
+  passwordHash  String?
   otpHash       String?
   otpExpiresAt  DateTime?
   createdAt     DateTime @default(now())
@@ -271,4 +272,14 @@ model Report {
   details    String?
   status     ReportStatus @default(OPEN)
   createdAt  DateTime     @default(now())
+}
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email])
 }

@@ -100,7 +100,12 @@ export default function AdminPage() {
       <div style={{ marginTop: 34 }}>
         {error ? (
           <div className="notice error">
-            {error} {error.includes('autorizado') && <Link href="/login">Entrar</Link>}
+            {error}{' '}
+            {error.includes('autorizado') ? (
+              <Link href="/login">Entrar</Link>
+            ) : error.includes('administradores') ? (
+              <Link href="/planes">Ir a planes</Link>
+            ) : null}
           </div>
         ) : (
           <div className="empty">Cargando panel de administración…</div>

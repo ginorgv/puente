@@ -33,6 +33,8 @@ export default function BilleteraPage() {
   const [busy, setBusy] = useState(false);
   const [payoutCoins, setPayoutCoins] = useState('100');
   const [me, setMe] = useState<User | null>(null);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -104,6 +106,27 @@ export default function BilleteraPage() {
       await load();
     } catch (err) {
       setError(errMsg(err, 'No se pudo solicitar la verificación'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    setInfo('');
+    try {
+      await api('/me/password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword: currentPassword || undefined, newPassword }),
+      });
+      setInfo('Contraseña actualizada.');
+      setCurrentPassword('');
+      setNewPassword('');
+      await load();
+    } catch (err) {
+      setError(errMsg(err, 'No se pudo actualizar la contraseña'));
     } finally {
       setBusy(false);
     }
@@ -207,6 +230,49 @@ export default function BilleteraPage() {
             </button>
           )}
         </div>
+      </div>
+
+      <div className="card" style={{ marginTop: 16 }}>
+        <div className="row between fwrap">
+          <div style={{ flex: 1, minWidth: 240 }}>
+            <h2 className="h3">Contraseña</h2>
+            <p className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>
+              {me?.hasPassword
+                ? 'Puedes cambiar tu contraseña de acceso.'
+                : 'Tu cuenta no tiene contraseña todavía. Define una para entrar más rápido la próxima vez (sin esperar código).'}
+            </p>
+          </div>
+          {me?.role === 'ADMIN' && (
+            <Link className="btn line sm" href="/admin">
+              Panel de administración
+            </Link>
+          )}
+        </div>
+        <form className="row fwrap" style={{ marginTop: 12 }} onSubmit={changePassword}>
+          {me?.hasPassword && (
+            <input
+              type="password"
+              placeholder="Contraseña actual"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              autoComplete="current-password"
+              style={{ padding: '10px 12px', borderRadius: 11, border: '1px solid var(--line)', background: 'var(--card)', minWidth: 170 }}
+            />
+          )}
+          <input
+            type="password"
+            placeholder="Nueva contraseña (mín. 8)"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            autoComplete="new-password"
+            minLength={8}
+            required
+            style={{ padding: '10px 12px', borderRadius: 11, border: '1px solid var(--line)', background: 'var(--card)', minWidth: 190 }}
+          />
+          <button className="btn" type="submit" disabled={busy}>
+            {me?.hasPassword ? 'Cambiar contraseña' : 'Definir contraseña'}
+          </button>
+        </form>
       </div>
 
       <div className="grid-2" style={{ marginTop: 16 }}>

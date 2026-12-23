@@ -32,12 +32,15 @@ export async function optionalUser(request: FastifyRequest): Promise<void> {
 }
 
 /** Quita campos sensibles antes de devolver un usuario al cliente. */
-export function sanitizeUser<T>(user: T): Omit<T, 'otpHash' | 'otpExpiresAt'> {
-  if (!user || typeof user !== 'object') return user as unknown as Omit<T, 'otpHash' | 'otpExpiresAt'>;
+export function sanitizeUser<T>(user: T): Omit<T, 'otpHash' | 'otpExpiresAt' | 'passwordHash'> {
+  if (!user || typeof user !== 'object') {
+    return user as unknown as Omit<T, 'otpHash' | 'otpExpiresAt' | 'passwordHash'>;
+  }
   const clone = { ...(user as Record<string, unknown>) };
   delete clone.otpHash;
   delete clone.otpExpiresAt;
-  return clone as unknown as Omit<T, 'otpHash' | 'otpExpiresAt'>;
+  delete clone.passwordHash;
+  return clone as unknown as Omit<T, 'otpHash' | 'otpExpiresAt' | 'passwordHash'>;
 }
 
 export const emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;

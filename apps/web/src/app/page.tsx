@@ -36,8 +36,8 @@ export default function HomePage() {
             <Link className="chipbtn" href="/planes">
               Ver planes
             </Link>
-            <Link className="chipbtn line" href="/login">
-              Entrar o crear cuenta
+            <Link className="chipbtn line" href="/registro">
+              Crear cuenta
             </Link>
           </div>
           <div className="hero-meta">
@@ -132,7 +132,7 @@ export default function HomePage() {
             <Link className="chipbtn terra" href="/planes/nuevo">
               Publicar un plan
             </Link>
-            <Link className="chipbtn line" href="/login">
+            <Link className="chipbtn line" href="/registro">
               Crear cuenta
             </Link>
           </div>
